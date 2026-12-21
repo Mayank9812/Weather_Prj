@@ -7,7 +7,10 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.Date;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.Scanner;
 
 import javax.servlet.ServletException;
@@ -88,8 +91,11 @@ public class MyServlet extends HttpServlet {
             Gson gson = new Gson();
             JsonObject jsonObject = gson.fromJson(responseContent.toString(), JsonObject.class);
 
-            long dateTimestamp = jsonObject.get("dt").getAsLong() * 1000L;
-            String date = new Date(dateTimestamp).toString();
+            // City ke exact timezone offset se local date & time calculate karo
+            int timezoneOffset = jsonObject.has("timezone") ? jsonObject.get("timezone").getAsInt() : 19800;
+            ZoneOffset cityOffset = ZoneOffset.ofTotalSeconds(timezoneOffset);
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("EEE, dd MMM yyyy | hh:mm a", Locale.ENGLISH);
+            String date = Instant.now().atOffset(cityOffset).format(formatter);
 
             double temperatureKelvin = jsonObject.getAsJsonObject("main").get("temp").getAsDouble();
             int temperatureCelsius = (int) (temperatureKelvin - 273.15);
